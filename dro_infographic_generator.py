@@ -216,13 +216,6 @@ class DROInfographicGenerator:
                 chosen_wrapped.append(textwrap.wrap(clean_item, width=width))
 
         fs, width, lh, gap = chosen_preset
-        fig.canvas.draw()
-        renderer = fig.canvas.get_renderer()
-        fig_w_px = fig.get_figwidth() * fig.dpi
-        text_left_x = bx + 0.036
-        text_right_x = bx + bw - 0.016
-        target_w_fig = text_right_x - text_left_x
-
         for lines in chosen_wrapped:
             fig.text(
                 bx + 0.018, curr_y,
@@ -232,45 +225,17 @@ class DROInfographicGenerator:
                 ha="left", va="top",
                 zorder=6
             )
-            num_lines = len(lines)
-            for l_idx, line_str in enumerate(lines):
-                words = line_str.split()
-                is_last_line = (l_idx == num_lines - 1)
-                if is_last_line or len(words) <= 1:
-                    # Last line of paragraph is left-aligned (Word Justify style)
-                    fig.text(
-                        text_left_x, curr_y,
-                        line_str,
-                        fontsize=fs, fontweight="normal",
-                        color=self.colors["text_dark"],
-                        ha="left", va="top",
-                        fontfamily="sans-serif",
-                        zorder=6
-                    )
-                else:
-                    # Measure each word's width and distribute remaining space evenly
-                    word_widths = []
-                    for w in words:
-                        tmp = fig.text(0, 0, w, fontsize=fs, fontfamily="sans-serif", alpha=0.0)
-                        bbox_px = tmp.get_window_extent(renderer=renderer)
-                        word_widths.append(bbox_px.width / fig_w_px)
-                        tmp.remove()
-                    total_words_w = sum(word_widths)
-                    extra_space = max(0.0, target_w_fig - total_words_w) / (len(words) - 1)
-                    x_pos = text_left_x
-                    for w, ww in zip(words, word_widths):
-                        fig.text(
-                            x_pos, curr_y,
-                            w,
-                            fontsize=fs, fontweight="normal",
-                            color=self.colors["text_dark"],
-                            ha="left", va="top",
-                            fontfamily="sans-serif",
-                            zorder=6
-                        )
-                        x_pos += ww + extra_space
-                curr_y -= lh
-            curr_y -= gap
+            fig.text(
+                bx + 0.036, curr_y,
+                "\n".join(lines),
+                fontsize=fs, fontweight="normal",
+                color=self.colors["text_dark"],
+                ha="left", va="top",
+                fontfamily="sans-serif",
+                linespacing=1.15,
+                zorder=6
+            )
+            curr_y -= (len(lines) * lh + gap)
 
     def _render_footer(self, fig):
         """Places company logo (bottom-left), source (bottom-center), and Follow Us (bottom-right)."""
