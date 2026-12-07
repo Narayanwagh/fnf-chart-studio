@@ -29,7 +29,9 @@ from docx_generator import DocxTOCGenerator
 from file_manager import FileManager
 
 
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
+GITHUB_REPO = "Narayanwagh/fnf-chart-studio"
+GITHUB_BRANCH = "main"
 
 class BulkMarketChartEngine:
     def __init__(
@@ -284,16 +286,28 @@ def launch_gui(default_excel: str = ""):
     from tkinter import ttk, filedialog, messagebox
     from PIL import Image, ImageTk
 
+    # Ensure Windows Taskbar displays FnF icon instead of default Python icon
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FnFResearch.FnFChartStudio.App.1")
+        except Exception:
+            pass
+
     root = tk.Tk()
     root.title(f"FnF Chart Automation Studio v{APP_VERSION} - FnF Research & Vipin")
     root.geometry("860x700")
     root.minsize(720, 580)
 
-    # Set Window Icon
+    # Set Window & Taskbar Icon
     icon_path = os.path.join(os.path.dirname(__file__), "assets", "app_icon.ico")
     if os.path.exists(icon_path):
         try:
             root.iconbitmap(icon_path)
+            ico_pil = Image.open(icon_path).convert("RGBA")
+            ico_photo = ImageTk.PhotoImage(ico_pil)
+            root.iconphoto(True, ico_photo)
+            root._ico_photo = ico_photo
         except Exception:
             pass
 
@@ -343,6 +357,104 @@ def launch_gui(default_excel: str = ""):
         bg="#0b1e36"
     )
     attrib_lbl.pack(anchor="w", pady=2)
+
+    # Check for Updates button on right of header
+    def parse_ver(v_str: str):
+        try:
+            return tuple(int(x) for x in v_str.strip().split("."))
+        except Exception:
+            return (0,)
+
+    def perform_self_update(new_ver: str):
+        import io
+        import re
+        import zipfile
+        import shutil
+        import requests
+
+        append_log(f"\n[*] Downloading update v{new_ver} from GitHub...")
+        zip_url = f"https://github.com/{GITHUB_REPO}/archive/refs/heads/{GITHUB_BRANCH}.zip"
+        resp = requests.get(zip_url, timeout=30)
+        resp.raise_for_status()
+
+        app_dir = os.path.dirname(os.path.abspath(__file__))
+        with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+            names = zf.namelist()
+            root_prefix = names[0].split("/")[0] + "/"
+            for member in names:
+                if member.endswith("/") or not member.startswith(root_prefix):
+                    continue
+                rel_path = member[len(root_prefix):]
+                if not rel_path or rel_path.startswith("Market_Charts/"):
+                    continue
+                dest_path = os.path.join(app_dir, rel_path)
+                os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                with zf.open(member) as src_f, open(dest_path, "wb") as dst_f:
+                    shutil.copyfileobj(src_f, dst_f)
+
+        # Install any newly added pip packages if running in Python source/venv
+        req_file = os.path.join(app_dir, "requirements.txt")
+        if os.path.exists(req_file) and not getattr(sys, "frozen", False):
+            append_log("[*] Checking Python dependencies...")
+            subprocess.run([sys.executable, "-m", "pip", "install", "-r", req_file, "--quiet"], check=False)
+
+        append_log(f"[+] Updated successfully to v{new_ver}! Restarting...")
+        messagebox.showinfo("Update Complete", f"Updated to v{new_ver}!\nThe application will now restart.")
+        root.destroy()
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
+    def check_for_updates(silent: bool = False):
+        def _worker():
+            import re
+            import requests
+            try:
+                raw_url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/{GITHUB_BRANCH}/bulk_market_chart_generator.py"
+                r = requests.get(raw_url, timeout=10)
+                if r.status_code != 200:
+                    if not silent:
+                        root.after(0, lambda: messagebox.showwarning("Update Check", "Could not reach GitHub to check for updates."))
+                    return
+                m = re.search(r'APP_VERSION\s*=\s*"([^"]+)"', r.text)
+                if not m:
+                    return
+                remote_ver = m.group(1)
+                if parse_ver(remote_ver) > parse_ver(APP_VERSION):
+                    def _prompt():
+                        update_btn.config(text=f"Update to v{remote_ver}!", bg="#16a34a")
+                        ans = messagebox.askyesno(
+                            "Update Available",
+                            f"A new version (v{remote_ver}) is available on GitHub!\nCurrent version: v{APP_VERSION}\n\nDo you want to download and install it now?"
+                        )
+                        if ans:
+                            try:
+                                perform_self_update(remote_ver)
+                            except Exception as ex_upd:
+                                messagebox.showerror("Update Failed", f"Could not complete update:\n{str(ex_upd)}")
+                    root.after(0, _prompt)
+                elif not silent:
+                    root.after(0, lambda: messagebox.showinfo("Up to Date", f"You are already running the latest version (v{APP_VERSION})."))
+            except Exception as ex_chk:
+                if not silent:
+                    root.after(0, lambda: messagebox.showwarning("Update Check", f"Update check failed:\n{str(ex_chk)}"))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    update_btn = tk.Button(
+        header_frame,
+        text="Check for Updates",
+        font=("Segoe UI", 8, "bold"),
+        bg="#0f766e",
+        fg="#ffffff",
+        padx=10,
+        pady=5,
+        relief="flat",
+        cursor="hand2",
+        command=lambda: check_for_updates(silent=False)
+    )
+    update_btn.pack(side="right", padx=16, pady=18)
+
+    # Silent update check 1.5s after launch
+    root.after(1500, lambda: check_for_updates(silent=True))
 
     main_frame = tk.Frame(root, bg="#f1f5f9", padx=16, pady=8)
     main_frame.pack(fill="both", expand=True)
