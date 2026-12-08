@@ -1,33 +1,43 @@
-# FnF Chart Automation Studio (v1.1.1)
+# FnF Chart Automation Studio (v1.2.3)
 
 **Owner:** Facts & Factors (FnF Research) | **Developed by:** Vipin
 
-An automated Python-based market research visualization system for [fnfresearch.com](https://www.fnfresearch.com/) that ingests Excel workbooks (`.xlsx` or `.xlsm`) containing report URLs, extracts market metrics, segmentation, and dynamics, and generates **three 300 DPI PNG images** per market:
-
-1. **Market Revenue Bar Chart** (`[Market Name].png`)
-2. **Market Segmentation Infographic** (`[Market Name]-segment.png`)
-3. **Drivers, Restraints & Opportunities (DRO) Infographic** (`[Market Name]-DROs.png`)
-
-All three images are saved inside an isolated directory named after each market (`Market_Charts/<Market Name>/`).
+An automated market research visualization and report-structuring suite for [fnfresearch.com](https://www.fnfresearch.com/) that ingests Excel workbooks (`.xlsx` / `.xlsm`) containing report URLs and generates standardized **800 × 400 px (< 100 KB)** PNG infographics plus a complete Word TOC/Figures/Tables document per market.
 
 ---
 
-## Quick Start
+## One-Click Installation (Windows PowerShell)
 
-### Option 1: Portable EXE (No Python Required)
-1. Extract `FnF_Chart_Studio_Portable.zip`.
-2. Double-click `Create_Desktop_Shortcut.bat` to place **FnF Chart Studio** on your Desktop.
-3. Save your Excel workbook on your Desktop as `FNF_IMAGE_AUTO.xlsx` (or `.xlsm`).
-4. Double-click **FnF Chart Studio** on your Desktop and click **START 3-PNG GENERATION**.
+Run this **single command** in PowerShell on any Windows 10/11 PC to install Python (if missing), download the app, install all required libraries + Playwright Chromium, create `Desktop\FNF_IMAGE_AUTO.xlsx`, and place the **FnF Chart Studio** shortcut on your Desktop:
 
-### Option 2: Run from Source / PowerShell
 ```powershell
-pip install -r requirements.txt
-python -m playwright install chromium
-python bulk_market_chart_generator.py --gui
+irm https://raw.githubusercontent.com/Narayanwagh/fnf-chart-studio/main/install.ps1 | iex
 ```
 
-Or via CLI:
+*(If a fresh PC blocks script execution, run this version instead:)*
+```powershell
+Set-ExecutionPolicy Bypass -Scope Process -Force; irm https://raw.githubusercontent.com/Narayanwagh/fnf-chart-studio/main/install.ps1 | iex
+```
+
+---
+
+## Features
+
+- **Main Revenue Bar Chart (`[Market Name].png`)**: FnF greenish-teal gradient bars, faint world map watermark, underlined CAGR callout, colored year pills, Facts & Factors logo, and `source : www.fnfresearch.com`.
+- **Segment Overview Infographic (`[Market Name]-segment.png`)**: Key players, dynamic segmentation panels, regional analysis, CAGR badge, and vector social media icons.
+- **Drivers, Restraints & Opportunities (`[Market Name]-DROs.png`)**: Complete report-extracted sentences dynamically fitted inside rounded panels with vector social media icons.
+- **Segment Pie & Doughnut Charts (`[Market Name]-[Segment].png` & `-Doughnut.png`)**: Both Pie and Doughnut options per segment category, automatically assigning the largest share to the report-identified largest subsegment with automatic capitalization & typo cleanup.
+- **Geographical Regional Analysis (`[Market Name]-Geography.png`)**: World map highlighting the largest and/or fastest-growing region from the report.
+- **Word Document (`[Market Name] - TOC, List of Figures & Tables.docx`)**: Complete Table of Content, List of Figures, and List of Tables dynamically tailored to the report's segments, forecast years, all 6 regions (including Africa), and key players (no page numbers).
+- **Optimized Image Size**: All PNGs are exported at **800 × 400 px** and compressed **below 100 KB**.
+- **Output Selection Checkboxes**: Choose exactly which outputs to generate (`Main Image`, `Segment Overview`, `DROs`, `Segment Pie & Doughnut`, `Geographical Map`, `Word TOC & Tables`).
+- **Persistent Settings**: Configure and save your default Excel directory and default Output directory via **⚙ Settings**.
+- **In-App Auto-Updater**: Click **Check for Updates** inside the app to automatically download and apply new releases from GitHub without opening PowerShell.
+
+---
+
+## CLI Usage (Optional)
+
 ```powershell
 python bulk_market_chart_generator.py --input "C:\Users\Lenovo\Desktop\FNF_IMAGE_AUTO.xlsx"
 ```

@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from matplotlib.collections import PatchCollection
 from PIL import Image
+from png_optimizer import optimize_png
 
 
 REGION_COUNTRY_SETS = {
@@ -90,7 +91,7 @@ class GeographyGenerator:
         highlight_lg = REGION_COUNTRY_SETS.get(largest_reg, set())
         highlight_fa = REGION_COUNTRY_SETS.get(fastest_reg, set()) if fastest_reg != largest_reg else set()
 
-        fig = plt.figure(figsize=(8.0, 4.6), dpi=300, facecolor="#ffffff")
+        fig = plt.figure(figsize=(8.0, 4.0), dpi=100, facecolor="#ffffff")
 
         # Outer border
         fig.patches.append(
@@ -173,6 +174,6 @@ class GeographyGenerator:
                 pass
 
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        plt.savefig(output_path, format="png", dpi=300, facecolor="#ffffff", edgecolor="none")
+        plt.savefig(output_path, format="png", dpi=100, facecolor="#ffffff", edgecolor="none")
         plt.close(fig)
-        return output_path
+        return optimize_png(output_path)

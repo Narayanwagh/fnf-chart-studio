@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    One-Click Installer for FnF Chart Automation Studio (v1.2.2)
+    One-Click Installer for FnF Chart Automation Studio (v1.2.3)
     Owner: Facts & Factors (FnF Research) | Developed by Vipin
 .DESCRIPTION
     Downloads the app from GitHub, installs Python (if missing), sets up a virtual
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  FnF CHART AUTOMATION STUDIO v1.2.2 - AUTO INSTALLER" -ForegroundColor Cyan
+Write-Host "  FnF CHART AUTOMATION STUDIO v1.2.3 - AUTO INSTALLER" -ForegroundColor Cyan
 Write-Host "  Owner: Facts & Factors (FnF Research) | Developed by Vipin" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -109,7 +109,7 @@ $Shortcut = $WshShell.CreateShortcut($shortcutPath)
 $Shortcut.TargetPath = $venvPythonW
 $Shortcut.Arguments = "`"$scriptPath`" --gui"
 $Shortcut.WorkingDirectory = $InstallDir
-$Shortcut.Description = "FnF Chart Automation Studio v1.2.2 - Owner: Facts & Factors (FnF Research) | Developed by Vipin"
+$Shortcut.Description = "FnF Chart Automation Studio v1.2.3 - Owner: Facts & Factors (FnF Research) | Developed by Vipin"
 if (Test-Path $iconPath) {
     $Shortcut.IconLocation = "$iconPath, 0"
 }

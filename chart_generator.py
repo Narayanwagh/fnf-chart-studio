@@ -16,6 +16,7 @@ from matplotlib.collections import PatchCollection
 from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 import numpy as np
+from png_optimizer import optimize_png
 
 
 class ChartGenerator:
@@ -73,7 +74,7 @@ class ChartGenerator:
         years = market_data.get("years", [base_year, forecast_year])
         values = market_data.get("values", [market_data.get("base_value", 0), market_data.get("forecast_value", 0)])
 
-        fig = plt.figure(figsize=(7.5, 4.2), dpi=300, facecolor="#f8fafc")
+        fig = plt.figure(figsize=(8.0, 4.0), dpi=100, facecolor="#f8fafc")
 
         # Subtle world map watermark
         map_ax = fig.add_axes([0.05, 0.08, 0.90, 0.80], zorder=0)
@@ -191,6 +192,6 @@ class ChartGenerator:
         fig.text(0.96, 0.075, "source : www.fnfresearch.com", ha="right", va="center", fontsize=10.5, fontweight="normal", color="#0f766e", zorder=10)
 
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        plt.savefig(output_path, format="png", dpi=300, facecolor="#f8fafc", edgecolor="none")
+        plt.savefig(output_path, format="png", dpi=100, facecolor="#f8fafc", edgecolor="none")
         plt.close(fig)
-        return output_path
+        return optimize_png(output_path)

@@ -11,6 +11,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from PIL import Image
+from png_optimizer import optimize_png
 
 
 class DROInfographicGenerator:
@@ -42,8 +43,8 @@ class DROInfographicGenerator:
         restraints = market_data.get("restraints", [])
         opportunities = market_data.get("opportunities", [])
 
-        # Standard 8.0 x 4.0 inches at 300 DPI (matching segment infographic canvas)
-        fig = plt.figure(figsize=(8.0, 4.0), dpi=300, facecolor=self.colors["bg"])
+        # Standard 8.0 x 4.0 inches (800 x 400 px) at 100 DPI
+        fig = plt.figure(figsize=(8.0, 4.0), dpi=100, facecolor=self.colors["bg"])
 
         # 1. Outer Border
         fig.patches.extend([
@@ -126,17 +127,17 @@ class DROInfographicGenerator:
         # 4. Footer & Branding
         self._render_footer(fig)
 
-        # Save as 300 DPI PNG
+        # Save as optimized 800x400 PNG (< 100 KB)
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         plt.savefig(
             output_path,
             format="png",
-            dpi=300,
+            dpi=100,
             facecolor=self.colors["bg"],
             edgecolor="none"
         )
         plt.close(fig)
-        return output_path
+        return optimize_png(output_path)
 
     def _render_dro_panel(self, fig, bbox: List[float], title: str, items: List[str], accent_color: str, icon_char: str):
         """Renders one of the three balanced DRO rounded panels."""

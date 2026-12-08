@@ -12,6 +12,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from PIL import Image
+from png_optimizer import optimize_png
 
 
 SHARE_RATIOS = {
@@ -69,25 +70,26 @@ class SegmentPieGenerator:
         self.source_attribution = source_attribution
 
     def generate_all_segment_pies(self, market_data: Dict[str, Any], market_folder: str, base_filename: str) -> List[str]:
-        """Generates BOTH Pie Chart and Doughnut Chart PNGs per segment category inside market_folder."""
+        """Generates BOTH lowercase Pie Chart and Doughnut Chart PNGs per segment category."""
+        from file_manager import to_slug
         segments = market_data.get("segmentations", {})
         largest_map = market_data.get("largest_subsegments", {})
         generated_paths = []
+        mkt_slug = to_slug(base_filename)
 
         for cat, subs in segments.items():
             if not subs:
                 continue
-            clean_cat = cat.replace(":", "").strip()
-            safe_cat = "".join(c if c.isalnum() or c in (" ", "-", "_") else "_" for c in clean_cat).strip()
+            seg_slug = to_slug(cat)
             largest_sub = largest_map.get(cat, subs[0])
 
-            # 1. Pie Chart
-            pie_path = os.path.join(market_folder, f"{base_filename}-{safe_cat}.png")
+            # 1. Pie Chart (e.g. led-driver-market-by-type.png)
+            pie_path = os.path.join(market_folder, f"{mkt_slug}-{seg_slug}.png")
             self.generate_single_pie(market_data, cat, subs, largest_sub, pie_path, is_doughnut=False)
             generated_paths.append(pie_path)
 
-            # 2. Doughnut Chart
-            donut_path = os.path.join(market_folder, f"{base_filename}-{safe_cat}-Doughnut.png")
+            # 2. Doughnut Chart (e.g. led-driver-market-by-type-doughnut.png)
+            donut_path = os.path.join(market_folder, f"{mkt_slug}-{seg_slug}-doughnut.png")
             self.generate_single_pie(market_data, cat, subs, largest_sub, donut_path, is_doughnut=True)
             generated_paths.append(donut_path)
 
@@ -126,7 +128,7 @@ class SegmentPieGenerator:
                 colors.append(TEAL_PALETTE[pal_idx % len(TEAL_PALETTE)])
                 pal_idx += 1
 
-        fig = plt.figure(figsize=(8.0, 4.0), dpi=300, facecolor="#ffffff")
+        fig = plt.figure(figsize=(8.0, 4.0), dpi=100, facecolor="#ffffff")
 
         # Right sidebar in FnF rich teal
         fig.patches.append(
@@ -202,6 +204,6 @@ class SegmentPieGenerator:
         fig.text(0.875, 0.06, "www.fnfresearch.com", ha="center", va="center", fontsize=7.5, color="#99f6e4", zorder=10)
 
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        plt.savefig(output_path, format="png", dpi=300, facecolor="#ffffff", edgecolor="none")
+        plt.savefig(output_path, format="png", dpi=100, facecolor="#ffffff", edgecolor="none")
         plt.close(fig)
-        return output_path
+        return optimize_png(output_path)

@@ -26,12 +26,33 @@ from dro_infographic_generator import DROInfographicGenerator
 from segment_pie_generator import SegmentPieGenerator
 from geography_generator import GeographyGenerator
 from docx_generator import DocxTOCGenerator
-from file_manager import FileManager
+from file_manager import FileManager, to_slug
 
 
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.2.3"
 GITHUB_REPO = "Narayanwagh/fnf-chart-studio"
 GITHUB_BRANCH = "main"
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+
+
+def load_app_config() -> Dict[str, str]:
+    import json
+    if os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def save_app_config(cfg: Dict[str, str]):
+    import json
+    try:
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+    except Exception:
+        pass
 
 class BulkMarketChartEngine:
     def __init__(
@@ -78,12 +99,23 @@ class BulkMarketChartEngine:
         self,
         excel_path: str,
         progress_callback: Optional[Callable[[int, int, Dict[str, Any]], None]] = None,
-        log_callback: Optional[Callable[[str], None]] = None
+        log_callback: Optional[Callable[[str], None]] = None,
+        selected_outputs: Optional[Dict[str, bool]] = None
     ) -> Dict[str, int]:
         """
         Sequentially processes all report links from the given Excel workbook,
-        generating 3 PNG files per market report.
+        generating only the selected outputs per market report.
         """
+        opts = {
+            "main": True,
+            "segment_overview": True,
+            "dro": True,
+            "segment_pies": True,
+            "geography": True,
+            "docx": True
+        }
+        if selected_outputs:
+            opts.update(selected_outputs)
         def log(msg: str):
             if log_callback:
                 log_callback(msg)
@@ -187,59 +219,71 @@ class BulkMarketChartEngine:
                 )
 
                 # Output 1: Revenue Chart ([Market Name].png)
-                try:
-                    self.chart_generator.generate_chart(timeline_data, chart_path)
-                    entry["revenue_chart_status"] = "SUCCESS"
-                    entry["revenue_chart_path"] = chart_path
-                except Exception as ex_chart:
-                    entry["revenue_chart_status"] = f"FAILED: {str(ex_chart)}"
-                    log(f"    [!] Error generating revenue chart: {str(ex_chart)}")
+                if opts.get("main", True):
+                    try:
+                        self.chart_generator.generate_chart(timeline_data, chart_path)
+                        entry["revenue_chart_status"] = "SUCCESS"
+                        entry["revenue_chart_path"] = chart_path
+                    except Exception as ex_chart:
+                        entry["revenue_chart_status"] = f"FAILED: {str(ex_chart)}"
+                        log(f"    [!] Error generating revenue chart: {str(ex_chart)}")
+                else:
+                    entry["revenue_chart_status"] = "SKIPPED"
 
                 # Output 2: Segmentation Infographic ([Market Name]-segment.png)
-                try:
-                    self.segment_generator.generate_infographic(timeline_data, segment_path)
-                    entry["segment_status"] = "SUCCESS"
-                    entry["segment_path"] = segment_path
-                except Exception as ex_seg:
-                    entry["segment_status"] = f"FAILED: {str(ex_seg)}"
-                    log(f"    [!] Error generating segmentation infographic: {str(ex_seg)}")
+                if opts.get("segment_overview", True):
+                    try:
+                        self.segment_generator.generate_infographic(timeline_data, segment_path)
+                        entry["segment_status"] = "SUCCESS"
+                        entry["segment_path"] = segment_path
+                    except Exception as ex_seg:
+                        entry["segment_status"] = f"FAILED: {str(ex_seg)}"
+                        log(f"    [!] Error generating segmentation infographic: {str(ex_seg)}")
+                else:
+                    entry["segment_status"] = "SKIPPED"
 
                 # Output 3: DRO Infographic ([Market Name]-DROs.png)
-                try:
-                    self.dro_generator.generate_infographic(timeline_data, dro_path)
-                    entry["dro_status"] = "SUCCESS"
-                    entry["dro_path"] = dro_path
-                except Exception as ex_dro:
-                    entry["dro_status"] = f"FAILED: {str(ex_dro)}"
-                    log(f"    [!] Error generating DRO infographic: {str(ex_dro)}")
+                if opts.get("dro", True):
+                    try:
+                        self.dro_generator.generate_infographic(timeline_data, dro_path)
+                        entry["dro_status"] = "SUCCESS"
+                        entry["dro_path"] = dro_path
+                    except Exception as ex_dro:
+                        entry["dro_status"] = f"FAILED: {str(ex_dro)}"
+                        log(f"    [!] Error generating DRO infographic: {str(ex_dro)}")
+                else:
+                    entry["dro_status"] = "SKIPPED"
 
-                # Output 4: Individual Segment Pie Charts ([Market Name]-[Segment].png)
+                # Output 4: Individual Segment Pie & Doughnut Charts ([Market Name]-[Segment].png)
                 folder_base = os.path.basename(market_folder)
-                pie_paths = []
-                try:
-                    pie_paths = self.segment_pie_generator.generate_all_segment_pies(timeline_data, market_folder, folder_base)
-                    log(f"    [4] Segment Pies Generated: {len(pie_paths)} image(s)")
-                except Exception as ex_pie:
-                    log(f"    [!] Error generating segment pies: {str(ex_pie)}")
+                if opts.get("segment_pies", True):
+                    try:
+                        pie_paths = self.segment_pie_generator.generate_all_segment_pies(timeline_data, market_folder, folder_base)
+                        log(f"    [4] Segment Pie & Doughnut Charts Generated: {len(pie_paths)} image(s)")
+                    except Exception as ex_pie:
+                        log(f"    [!] Error generating segment pies: {str(ex_pie)}")
 
-                # Output 5: Geographical Regional Analysis ([Market Name]-Geography.png)
-                geo_path = os.path.join(market_folder, f"{folder_base}-Geography.png")
-                try:
-                    self.geography_generator.generate_geography(timeline_data, geo_path)
-                    log(f"    [5] Geography Generated: SUCCESS -> {os.path.basename(geo_path)}")
-                except Exception as ex_geo:
-                    log(f"    [!] Error generating geography image: {str(ex_geo)}")
+                # Output 5: Geographical Regional Analysis ([market-slug]-by-region.png)
+                mkt_slug = to_slug(folder_base)
+                if opts.get("geography", True):
+                    geo_path = os.path.join(market_folder, f"{mkt_slug}-by-region.png")
+                    try:
+                        self.geography_generator.generate_geography(timeline_data, geo_path)
+                        log(f"    [5] Geography Generated: SUCCESS -> {os.path.basename(geo_path)}")
+                    except Exception as ex_geo:
+                        log(f"    [!] Error generating geography image: {str(ex_geo)}")
 
                 # Output 6: Word Document (TOC, List of Figures & List of Tables)
-                docx_path = os.path.join(market_folder, f"{folder_base} - TOC, List of Figures & Tables.docx")
-                try:
-                    self.docx_generator.generate_docx(timeline_data, docx_path)
-                    log(f"    [6] Word TOC/Figures/Tables Generated: SUCCESS -> {os.path.basename(docx_path)}")
-                except Exception as ex_docx:
-                    log(f"    [!] Error generating Word document: {str(ex_docx)}")
+                if opts.get("docx", True):
+                    docx_path = os.path.join(market_folder, f"{mkt_slug}-toc-figures-tables.docx")
+                    try:
+                        self.docx_generator.generate_docx(timeline_data, docx_path)
+                        log(f"    [6] Word TOC/Figures/Tables Generated: SUCCESS -> {os.path.basename(docx_path)}")
+                    except Exception as ex_docx:
+                        log(f"    [!] Error generating Word document: {str(ex_docx)}")
 
                 # Check overall success
-                if entry["revenue_chart_status"] == "SUCCESS" and entry["segment_status"] == "SUCCESS" and entry["dro_status"] == "SUCCESS":
+                if "FAILED" not in (entry["revenue_chart_status"], entry["segment_status"], entry["dro_status"]):
                     success_count += 1
                 else:
                     failed_count += 1
@@ -451,7 +495,68 @@ def launch_gui(default_excel: str = ""):
         cursor="hand2",
         command=lambda: check_for_updates(silent=False)
     )
-    update_btn.pack(side="right", padx=16, pady=18)
+    update_btn.pack(side="right", padx=(4, 16), pady=18)
+
+    def open_settings_dialog():
+        win = tk.Toplevel(root)
+        win.title("Default Directory Settings")
+        win.geometry("540x210")
+        win.resizable(False, False)
+        win.configure(bg="#f8fafc")
+        win.transient(root)
+        win.grab_set()
+
+        cfg = load_app_config()
+        tk.Label(win, text="Default Excel Directory:", bg="#f8fafc", font=("Segoe UI", 9, "bold")).grid(row=0, column=0, sticky="w", padx=14, pady=(18, 6))
+        ex_dir_entry = tk.Entry(win, font=("Segoe UI", 9), width=42)
+        ex_dir_entry.insert(0, cfg.get("default_excel_dir", os.path.join(os.path.expanduser("~"), "Desktop")))
+        ex_dir_entry.grid(row=0, column=1, padx=6, pady=(18, 6))
+        tk.Button(win, text="Browse", font=("Segoe UI", 8), command=lambda: (
+            lambda d: (ex_dir_entry.delete(0, tk.END), ex_dir_entry.insert(0, d)) if d else None
+        )(filedialog.askdirectory())).grid(row=0, column=2, padx=8, pady=(18, 6))
+
+        tk.Label(win, text="Default Output Directory:", bg="#f8fafc", font=("Segoe UI", 9, "bold")).grid(row=1, column=0, sticky="w", padx=14, pady=6)
+        out_dir_entry = tk.Entry(win, font=("Segoe UI", 9), width=42)
+        out_dir_entry.insert(0, cfg.get("default_output_dir", os.path.abspath("Market_Charts")))
+        out_dir_entry.grid(row=1, column=1, padx=6, pady=6)
+        tk.Button(win, text="Browse", font=("Segoe UI", 8), command=lambda: (
+            lambda d: (out_dir_entry.delete(0, tk.END), out_dir_entry.insert(0, d)) if d else None
+        )(filedialog.askdirectory())).grid(row=1, column=2, padx=8, pady=6)
+
+        def save_settings():
+            new_cfg = {
+                "default_excel_dir": ex_dir_entry.get().strip(),
+                "default_output_dir": out_dir_entry.get().strip()
+            }
+            save_app_config(new_cfg)
+            if new_cfg["default_output_dir"]:
+                output_entry.delete(0, tk.END)
+                output_entry.insert(0, new_cfg["default_output_dir"])
+            if new_cfg["default_excel_dir"] and os.path.isdir(new_cfg["default_excel_dir"]):
+                for nm in ["FNF_IMAGE_AUTO.xlsx", "FNF_IMAGE_AUTO.xlsm", "fnfresearch.xlsx"]:
+                    cand_p = os.path.join(new_cfg["default_excel_dir"], nm)
+                    if os.path.exists(cand_p):
+                        excel_entry.delete(0, tk.END)
+                        excel_entry.insert(0, cand_p)
+                        break
+            messagebox.showinfo("Settings Saved", "Default directories saved successfully!")
+            win.destroy()
+
+        tk.Button(win, text="Save Settings", font=("Segoe UI", 9, "bold"), bg="#0f766e", fg="#ffffff", padx=14, pady=6, relief="flat", command=save_settings).grid(row=2, column=1, pady=18)
+
+    settings_btn = tk.Button(
+        header_frame,
+        text="⚙ Settings",
+        font=("Segoe UI", 8, "bold"),
+        bg="#334155",
+        fg="#ffffff",
+        padx=10,
+        pady=5,
+        relief="flat",
+        cursor="hand2",
+        command=open_settings_dialog
+    )
+    settings_btn.pack(side="right", padx=4, pady=18)
 
     # Silent update check 1.5s after launch
     root.after(1500, lambda: check_for_updates(silent=True))
@@ -463,13 +568,14 @@ def launch_gui(default_excel: str = ""):
     inputs_frame = tk.LabelFrame(main_frame, text=" Configuration & Workbook Input ", font=("Segoe UI", 9, "bold"), bg="#ffffff", padx=12, pady=8)
     inputs_frame.pack(fill="x", pady=4)
 
-    # Auto-detect Desktop file if not passed
-    desktop_dir = os.path.join(os.path.expanduser("~"), "Desktop")
+    # Auto-detect Excel file from configured directory or Desktop
+    app_cfg = load_app_config()
+    excel_search_dir = app_cfg.get("default_excel_dir") or os.path.join(os.path.expanduser("~"), "Desktop")
     candidate_files = [
-        os.path.join(desktop_dir, "FNF_IMAGE_AUTO.xlsx"),
-        os.path.join(desktop_dir, "FNF_IMAGE_AUTO.xlsm"),
-        os.path.join(desktop_dir, "fnfresearch.xlsx"),
-        os.path.join(desktop_dir, "fnfresearch.xlsm")
+        os.path.join(excel_search_dir, "FNF_IMAGE_AUTO.xlsx"),
+        os.path.join(excel_search_dir, "FNF_IMAGE_AUTO.xlsm"),
+        os.path.join(excel_search_dir, "fnfresearch.xlsx"),
+        os.path.join(excel_search_dir, "fnfresearch.xlsm")
     ]
     detected_excel = default_excel
     if not detected_excel:
@@ -478,7 +584,7 @@ def launch_gui(default_excel: str = ""):
                 detected_excel = cand
                 break
     if not detected_excel:
-        detected_excel = os.path.join(desktop_dir, "FNF_IMAGE_AUTO.xlsx")
+        detected_excel = os.path.join(excel_search_dir, "FNF_IMAGE_AUTO.xlsx")
 
     # Row 1: Excel File
     tk.Label(inputs_frame, text="Excel File Path:", bg="#ffffff", font=("Segoe UI", 9, "bold")).grid(row=0, column=0, sticky="w", pady=4)
@@ -498,7 +604,7 @@ def launch_gui(default_excel: str = ""):
     # Row 2: Output Directory
     tk.Label(inputs_frame, text="Output Directory:", bg="#ffffff", font=("Segoe UI", 9)).grid(row=1, column=0, sticky="w", pady=4)
     output_entry = tk.Entry(inputs_frame, font=("Segoe UI", 9), width=52)
-    default_out = os.path.abspath("Market_Charts")
+    default_out = app_cfg.get("default_output_dir") or os.path.abspath("Market_Charts")
     output_entry.insert(0, default_out)
     output_entry.grid(row=1, column=1, sticky="ew", padx=6, pady=4)
 
@@ -536,6 +642,32 @@ def launch_gui(default_excel: str = ""):
 
     inputs_frame.columnconfigure(1, weight=1)
 
+    # Output Selection Checkboxes (all ticked by default)
+    outputs_frame = tk.LabelFrame(main_frame, text=" Select Outputs to Generate ", font=("Segoe UI", 9, "bold"), bg="#ffffff", padx=10, pady=6)
+    outputs_frame.pack(fill="x", pady=4)
+
+    var_main = tk.BooleanVar(value=True)
+    var_seg_overview = tk.BooleanVar(value=True)
+    var_dro = tk.BooleanVar(value=True)
+    var_seg_pies = tk.BooleanVar(value=True)
+    var_geo = tk.BooleanVar(value=True)
+    var_docx = tk.BooleanVar(value=True)
+
+    cb_items = [
+        ("Main Image (Revenue)", var_main),
+        ("Segment Overview", var_seg_overview),
+        ("DROs", var_dro),
+        ("Segment Pie & Doughnut", var_seg_pies),
+        ("Geographical Map", var_geo),
+        ("Word TOC & Tables", var_docx),
+    ]
+    for c_idx, (lbl_txt, var_obj) in enumerate(cb_items):
+        tk.Checkbutton(
+            outputs_frame, text=lbl_txt, variable=var_obj,
+            bg="#ffffff", font=("Segoe UI", 8, "bold"),
+            activebackground="#ffffff", selectcolor="#ecfdf5"
+        ).grid(row=0, column=c_idx, padx=6, pady=2, sticky="w")
+
     # Action & Counters Frame
     action_frame = tk.Frame(main_frame, bg="#f1f5f9")
     action_frame.pack(fill="x", pady=6)
@@ -553,14 +685,14 @@ def launch_gui(default_excel: str = ""):
     tk.Label(counter_frame, textvariable=review_var, font=("Segoe UI", 9, "bold"), fg="#b45309", bg="#ffffff").pack(side="left", padx=8)
     tk.Label(counter_frame, textvariable=failed_var, font=("Segoe UI", 9, "bold"), fg="#b91c1c", bg="#ffffff").pack(side="left", padx=8)
 
-    # Start button
+    # Generate button
     start_btn = tk.Button(
         action_frame,
-        text="START 3-PNG GENERATION",
+        text="Generate",
         font=("Segoe UI", 10, "bold"),
         bg="#1d4ed8",
         fg="#ffffff",
-        padx=16,
+        padx=20,
         pady=7,
         relief="flat",
         cursor="hand2"
@@ -650,6 +782,15 @@ def launch_gui(default_excel: str = ""):
                 counts["failed"] += 1
                 failed_var.set(f"Failed: {counts['failed']}")
 
+        selected_opts = {
+            "main": var_main.get(),
+            "segment_overview": var_seg_overview.get(),
+            "dro": var_dro.get(),
+            "segment_pies": var_seg_pies.get(),
+            "geography": var_geo.get(),
+            "docx": var_docx.get()
+        }
+
         def worker():
             engine = BulkMarketChartEngine(
                 output_dir=out_dir,
@@ -659,7 +800,8 @@ def launch_gui(default_excel: str = ""):
             res = engine.process_workbook(
                 excel_path,
                 progress_callback=on_progress,
-                log_callback=append_log
+                log_callback=append_log,
+                selected_outputs=selected_opts
             )
             start_btn.config(state="normal")
             messagebox.showinfo(
