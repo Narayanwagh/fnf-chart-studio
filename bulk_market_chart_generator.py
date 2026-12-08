@@ -29,7 +29,7 @@ from docx_generator import DocxTOCGenerator
 from file_manager import FileManager, to_slug
 
 
-APP_VERSION = "1.2.4"
+APP_VERSION = "1.2.5"
 GITHUB_REPO = "Narayanwagh/fnf-chart-studio"
 GITHUB_BRANCH = "main"
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
@@ -418,7 +418,7 @@ def launch_gui(default_excel: str = ""):
         import shutil
         import requests
 
-        append_log(f"\n[*] Downloading update v{new_ver} from GitHub...")
+        append_log(f"\n[*] Downloading update v{new_ver}...")
         zip_url = f"https://github.com/{GITHUB_REPO}/archive/refs/heads/{GITHUB_BRANCH}.zip"
         resp = requests.get(zip_url, timeout=30)
         resp.raise_for_status()
@@ -476,7 +476,7 @@ def launch_gui(default_excel: str = ""):
                 r = requests.get(raw_url, timeout=10)
                 if r.status_code != 200:
                     if not silent:
-                        root.after(0, lambda: messagebox.showwarning("Update Check", "Could not reach GitHub to check for updates."))
+                        root.after(0, lambda: messagebox.showwarning("Update Check", "Could not reach the update server to check for updates."))
                     return
                 m = re.search(r'APP_VERSION\s*=\s*"([^"]+)"', r.text)
                 if not m:
@@ -487,7 +487,7 @@ def launch_gui(default_excel: str = ""):
                         update_btn.config(text=f"Update to v{remote_ver}!", bg="#16a34a")
                         ans = messagebox.askyesno(
                             "Update Available",
-                            f"A new version (v{remote_ver}) is available on GitHub!\nCurrent version: v{APP_VERSION}\n\nDo you want to download and install it now?"
+                            f"A new version (v{remote_ver}) is available!\nCurrent version: v{APP_VERSION}\n\nDo you want to download and install it now?"
                         )
                         if ans:
                             try:

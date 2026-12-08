@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    One-Click Installer for FnF Chart Automation Studio (v1.2.4)
+    One-Click Installer for FnF Chart Automation Studio (v1.2.5)
     Owner: Facts & Factors (FnF Research) | Developed by Vipin
 .DESCRIPTION
     Downloads the app from GitHub, installs Python (if missing), sets up a virtual
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  FnF CHART AUTOMATION STUDIO v1.2.4 - AUTO INSTALLER" -ForegroundColor Cyan
+Write-Host "  FnF CHART AUTOMATION STUDIO v1.2.5 - AUTO INSTALLER" -ForegroundColor Cyan
 Write-Host "  Owner: Facts & Factors (FnF Research) | Developed by Vipin" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -55,7 +55,7 @@ $zipUrl  = "https://github.com/$GitHubUser/$RepoName/archive/refs/heads/$Branch.
 $tempZip = Join-Path $env:TEMP "$RepoName.zip"
 $tempExt = Join-Path $env:TEMP "$RepoName-extract"
 
-Write-Host "[2/6] Downloading FnF Chart Studio from GitHub..." -ForegroundColor Yellow
+Write-Host "[2/6] Downloading FnF Chart Studio..." -ForegroundColor Yellow
 if (Test-Path $tempZip) { Remove-Item $tempZip -Force }
 if (Test-Path $tempExt) { Remove-Item $tempExt -Recurse -Force }
 
@@ -109,7 +109,7 @@ $Shortcut = $WshShell.CreateShortcut($shortcutPath)
 $Shortcut.TargetPath = $venvPythonW
 $Shortcut.Arguments = "`"$scriptPath`" --gui"
 $Shortcut.WorkingDirectory = $InstallDir
-$Shortcut.Description = "FnF Chart Automation Studio v1.2.4 - Owner: Facts & Factors (FnF Research) | Developed by Vipin"
+$Shortcut.Description = "FnF Chart Automation Studio v1.2.5 - Owner: Facts & Factors (FnF Research) | Developed by Vipin"
 if (Test-Path $iconPath) {
     $Shortcut.IconLocation = "$iconPath, 0"
 }
