@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    One-Click Installer for FnF Chart Automation Studio (v1.2.3)
+    One-Click Installer for FnF Chart Automation Studio (v1.2.4)
     Owner: Facts & Factors (FnF Research) | Developed by Vipin
 .DESCRIPTION
     Downloads the app from GitHub, installs Python (if missing), sets up a virtual
@@ -18,7 +18,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "============================================================" -ForegroundColor Cyan
-Write-Host "  FnF CHART AUTOMATION STUDIO v1.2.3 - AUTO INSTALLER" -ForegroundColor Cyan
+Write-Host "  FnF CHART AUTOMATION STUDIO v1.2.4 - AUTO INSTALLER" -ForegroundColor Cyan
 Write-Host "  Owner: Facts & Factors (FnF Research) | Developed by Vipin" -ForegroundColor Cyan
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -102,18 +102,22 @@ if (-not (Test-Path $excelPath)) {
 Write-Host "[6/6] Creating Desktop shortcut 'FnF Chart Studio'..." -ForegroundColor Yellow
 $shortcutPath = Join-Path $desktopDir "FnF Chart Studio.lnk"
 $scriptPath   = Join-Path $InstallDir "bulk_market_chart_generator.py"
-$iconPath     = Join-Path $InstallDir "assets\app_icon.ico"
+$iconPath     = Join-Path $InstallDir "assets\fnf_badge_icon.ico"
 
 $WshShell = New-Object -ComObject WScript.Shell
 $Shortcut = $WshShell.CreateShortcut($shortcutPath)
 $Shortcut.TargetPath = $venvPythonW
 $Shortcut.Arguments = "`"$scriptPath`" --gui"
 $Shortcut.WorkingDirectory = $InstallDir
-$Shortcut.Description = "FnF Chart Automation Studio v1.2.3 - Owner: Facts & Factors (FnF Research) | Developed by Vipin"
+$Shortcut.Description = "FnF Chart Automation Studio v1.2.4 - Owner: Facts & Factors (FnF Research) | Developed by Vipin"
 if (Test-Path $iconPath) {
     $Shortcut.IconLocation = "$iconPath, 0"
 }
 $Shortcut.Save()
+try {
+    Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class ShellUtil { [DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, int uFlags, IntPtr dwItem1, IntPtr dwItem2); }' -ErrorAction SilentlyContinue
+    [ShellUtil]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+} catch {}
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green

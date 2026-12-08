@@ -29,7 +29,7 @@ from docx_generator import DocxTOCGenerator
 from file_manager import FileManager, to_slug
 
 
-APP_VERSION = "1.2.3"
+APP_VERSION = "1.2.4"
 GITHUB_REPO = "Narayanwagh/fnf-chart-studio"
 GITHUB_BRANCH = "main"
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
@@ -344,7 +344,9 @@ def launch_gui(default_excel: str = ""):
     root.minsize(720, 580)
 
     # Set Window & Taskbar Icon
-    icon_path = os.path.join(os.path.dirname(__file__), "assets", "app_icon.ico")
+    icon_path = os.path.join(os.path.dirname(__file__), "assets", "fnf_badge_icon.ico")
+    if not os.path.exists(icon_path):
+        icon_path = os.path.join(os.path.dirname(__file__), "assets", "app_icon.ico")
     if os.path.exists(icon_path):
         try:
             root.iconbitmap(icon_path)
@@ -441,6 +443,24 @@ def launch_gui(default_excel: str = ""):
         if os.path.exists(req_file) and not getattr(sys, "frozen", False):
             append_log("[*] Checking Python dependencies...")
             subprocess.run([sys.executable, "-m", "pip", "install", "-r", req_file, "--quiet"], check=False)
+
+        # Refresh Desktop shortcut icon to new fnf_badge_icon.ico
+        if sys.platform == "win32":
+            try:
+                new_ico = os.path.join(app_dir, "assets", "fnf_badge_icon.ico")
+                desktop_lnk = os.path.join(os.path.expanduser("~"), "Desktop", "FnF Chart Studio.lnk")
+                if os.path.exists(new_ico) and os.path.exists(desktop_lnk):
+                    ps_cmd = (
+                        f"$sh = New-Object -ComObject WScript.Shell; "
+                        f"$sc = $sh.CreateShortcut('{desktop_lnk}'); "
+                        f"$sc.IconLocation = '{new_ico}, 0'; "
+                        f"$sc.Save()"
+                    )
+                    subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], check=False)
+                    import ctypes
+                    ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)
+            except Exception:
+                pass
 
         append_log(f"[+] Updated successfully to v{new_ver}! Restarting...")
         messagebox.showinfo("Update Complete", f"Updated to v{new_ver}!\nThe application will now restart.")
